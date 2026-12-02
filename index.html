@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chord Chart NNS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#e9edf2;--panel:#fff;--sheet:#fff;--ink:#16202e;--mute:#5d6b7e;--line:#cfd7e2;--chord:#16202e;--acc:#c0282d;--accsoft:#fbe9ea;--btn:#16202e;--btnink:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--panel:#18202b;--sheet:#1d2633;--ink:#e8edf4;--mute:#9aa8ba;--line:#33415a;--chord:#f4f7fb;--acc:#ff6b70;--accsoft:#3a2326;--btn:#e8edf4;--btnink:#10151c}}
+:root[data-theme="dark"]{--bg:#10151c;--panel:#18202b;--sheet:#1d2633;--ink:#e8edf4;--mute:#9aa8ba;--line:#33415a;--chord:#f4f7fb;--acc:#ff6b70;--accsoft:#3a2326;--btn:#e8edf4;--btnink:#10151c}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+.app{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px;max-width:1200px;margin:0 auto;padding:16px}
+.tabs{display:none;grid-template-columns:1fr 1fr;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);padding:6px 0}
+.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.tabs button[aria-selected="true"]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.cell{position:relative}
+.cell.warn::after{content:attr(data-b);position:absolute;right:3px;bottom:1px;font-size:.55rem;font-weight:600;color:var(--acc)}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.tabs{display:grid}.app[data-tab="edit"] .sheet,.app[data-tab="view"] .panel{display:none}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;align-self:start}
+h1{font-size:1.15rem;margin:0 0 10px;font-weight:800}
+label{display:block;font-size:.8rem;color:var(--mute);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+textarea{min-height:280px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.5;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.keyrow{display:grid;grid-template-columns:44px 1fr 44px;gap:6px}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:6px;padding:8px 12px;background:var(--btn);color:var(--btnink)}
+button.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.chk{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:.85rem}
+.chk input{width:auto}
+.chk label{margin:0;color:var(--ink);font-size:.85rem}
+.help{font-size:.78rem;color:var(--mute);margin-top:10px}
+.help code{background:var(--bg);padding:1px 4px;border-radius:3px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+details{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+summary{font-weight:600;cursor:pointer}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:26px 28px;min-width:0;position:relative}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet h2{font-size:1.9rem;font-weight:800;margin:0;line-height:1.1}
+.artist{color:var(--mute);margin:2px 0 10px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);font-weight:600}
+.meta small,.road small{color:var(--mute);font-weight:400;margin-right:5px}
+.road{margin:8px 0 0;font-weight:600}
+.sec{margin-top:16px;break-inside:avoid}
+.sec>.name{display:inline-block;background:var(--acc);color:#fff;font-weight:800;padding:2px 10px;border-radius:4px;margin-bottom:6px}
+.note{color:var(--mute);font-style:italic;font-size:.9rem;margin:2px 0}
+.gridwrap{display:flex;align-items:stretch;overflow-x:auto}
+.grid{flex:1;display:grid;border-left:2px solid var(--ink);margin-top:2px}
+.cell{border-right:2px solid var(--ink);min-height:2.9rem;display:flex;align-items:stretch;font-size:1.45rem;font-weight:800;color:var(--chord)}
+.cell.warn{background:var(--accsoft)}
+.seg{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;padding:4px 6px}
+.seg+.seg{border-left:1px dashed var(--line)}
+.ch{position:relative;display:inline-flex;align-items:baseline}
+.q{font-size:.65em;font-weight:600}
+.raw{font-size:.7em;font-weight:600;color:var(--acc)}
+.rpt{font-size:1.2em;color:var(--mute)}
+.push{position:absolute;left:-.55em;top:-.6em;font-size:.6em;color:var(--acc);font-style:normal;font-weight:800}
+.bang{color:var(--acc);margin-left:.1em}
+.dia{border:2px solid var(--chord);outline:2px solid var(--chord);outline-offset:2px;border-radius:.25em;padding:0 .3em;margin:2px}
+.dual{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05}
+.dual small{font-size:.5em;font-weight:600;color:var(--mute)}
+.grp{position:relative;display:flex;gap:.5em;align-items:baseline;font-size:.8em;padding:.7em .4em 0;border:2px solid var(--mute);border-bottom:0;border-radius:4px 4px 0 0}
+.grp::before{content:attr(data-n);position:absolute;top:0;left:50%;transform:translate(-50%,-55%);font-size:.6em;background:var(--sheet);color:var(--mute);padding:0 .35em}
+.rep{font-weight:800;color:var(--acc);align-self:center;margin-left:8px}
+.lyric{margin:3px 0 8px 4px}
+.lyric.inl{margin:12px 0 10px 4px;line-height:1.1}
+.ic{display:inline-flex;flex-direction:column;vertical-align:bottom;white-space:pre}
+.cc{font-weight:800;min-height:1.3em;padding-right:.5em}
+.empty{color:var(--mute)}
+@media(max-width:600px){.app{padding:10px}.sheet{padding:16px 12px}.sheet h2{font-size:1.5rem}.cell{font-size:1.1rem;min-height:2.6rem}.seg{padding:3px 2px}textarea{min-height:240px}}
+@media(pointer:coarse){button,input,select,summary{min-height:44px}summary{display:flex;align-items:center}input[type=checkbox]{min-height:0;width:22px;height:22px}textarea{font-size:16px}}
+@media print{
+@page{size:A4;margin:12mm}
+:root{--bg:#fff;--sheet:#fff;--ink:#000;--mute:#444;--line:#999;--chord:#000;--acc:#b0141a;--accsoft:#eee}
+body{background:#fff}
+.app{display:block;padding:0;max-width:none}
+.panel,.no-print{display:none!important}
+.app .sheet{display:block!important}
+.tabs{display:none!important}
+.sheet{border:0;padding:0;border-radius:0}
+.sec>.name{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cell.warn{background:#fff}
+.cell.warn::after{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app" data-tab="edit">
+<div class="tabs" role="tablist"><button id="tEdit" type="button" role="tab" aria-selected="true">Editor</button><button id="tView" type="button" role="tab" aria-selected="false">Pratinjau</button></div>
+<div class="panel">
+<h1>Chord chart NNS</h1>
+<details open><summary>Pustaka lagu</summary>
+<label for="lib">Lagu tersimpan</label><select id="lib"></select>
+<div class="acts"><button id="save" type="button">Simpan lagu ini</button><button class="ghost" id="saveNew" type="button">Simpan sebagai lagu baru</button><button class="ghost" id="del" type="button">Hapus lagu</button></div>
+<div id="msg" class="help" role="status"></div>
+</details>
+<label for="title">Judul</label><input id="title">
+<label for="artist">Artis / penulis</label><input id="artist">
+<label for="road">Road map / alur lagu</label><input id="road" placeholder="Intro - V1 - C - V2 - C - Bridge - C (2x) - Outro">
+<label>Nada dasar</label>
+<div class="keyrow"><button class="ghost" id="down" type="button" aria-label="Turun 1 semitone">−1</button><select id="key" aria-label="Nada dasar"></select><button class="ghost" id="up" type="button" aria-label="Naik 1 semitone">+1</button></div>
+<div class="chk"><input type="checkbox" id="minor"><label for="minor">Lagu dalam nada minor</label></div>
+<div class="row">
+<div><label for="tempo">Tempo (BPM)</label><input id="tempo" type="number" min="30" max="300"></div>
+<div><label for="sig">Birama</label><select id="sig"><option>4/4</option><option>3/4</option><option>6/8</option><option>2/4</option><option>12/8</option><option>5/4</option></select></div>
+</div>
+<div class="row">
+<div><label for="feel">Feel / groove</label><input id="feel"></div>
+<div><label for="capo">Capo</label><select id="capo"></select></div>
+</div>
+<label for="view">Tampilan chord</label>
+<select id="view"><option value="name">Nama chord (C, G, Am)</option><option value="num">Angka NNS (1, 5, 6m)</option><option value="dual">Dual: nama + angka</option><option value="capo">Bentuk chord dengan capo</option></select>
+<div class="chk"><input type="checkbox" id="hide"><label for="hide">Sembunyikan lirik (mode panggung)</label></div>
+<label for="src">Bagan lagu (NNS)</label>
+<textarea id="src" spellcheck="false"></textarea>
+<div class="help"><b>Sintaks.</b> Section <code>[Verse]</code>, catatan <code>// pelan</code>, bar <code>| 1 | 4 1 | 5/7 |</code>, ulang <code>x2</code> di ujung baris. Titik menahan ketukan: <code>1...</code> atau <code>1 . . .</code> (4 ketukan), <code>1.5.</code> (2+2), <code>1..5</code> (3+1). Triplet: <code>1. (4 5 6m)</code>. Artikulasi: push <code>^4</code>, diamond <code><1></code>, choke <code>1!</code>, break <code>X</code> atau <code>stop</code>, ulang bar <code>%</code>. Lirik: baris biasa di bawah grid, atau inline <code>[1]Ku tak [6m]bisa</code>. Angka dihitung dari tangga nada mayor nada dasar, jadi lagu minor ditulis <code>1m</code>, <code>b3</code>, <code>b6</code>, <code>b7</code>. Bar bertitik yang total ketukannya tidak cocok dengan birama diberi warna peringatan.</div>
+<div class="acts"><button id="print" type="button">Simpan sebagai PDF</button><button class="ghost" id="reset" type="button">Reset / Contoh baru</button></div>
+<div class="help">Tombol PDF membuka dialog cetak. Pilih “Simpan sebagai PDF” sebagai printer. Kalau tidak muncul, buka halaman di tab sendiri lalu tekan Ctrl/Cmd+P.</div>
+<details id="xd" style="margin-top:12px"><summary>Pindah data (backup / perangkat lain)</summary>
+<div class="acts"><button class="ghost" id="expAll" type="button">Export semua (.json)</button><button class="ghost" id="expOne" type="button">Export lagu ini (.json)</button></div>
+<label for="impf">Import file .json</label><input type="file" id="impf" accept=".json,.txt,application/json">
+<label for="impmode">Cara import</label><select id="impmode"><option value="merge">Gabungkan (merge)</option><option value="replace">Timpa semua (replace)</option></select>
+<label for="xfer">Teks data (salin atau tempel di sini)</label><textarea id="xfer" style="min-height:90px" spellcheck="false"></textarea>
+<div class="acts"><button class="ghost" id="impt" type="button">Terapkan teks di atas</button></div>
+</details>
+</div>
+<div class="sheet" id="sheet"></div>
+</div>
+<script>
+var SAMPLE="[Intro]\n| 1... | 1.5. | 6m..^4 | <1> |\n\n[Verse]\n| 1 . . 5 | 6m 4 . . | 1.. (4 5 6m) | 5/7 . 1 . |  x2\nLirik di bawah grid ditulis di sini\n[1]Ku tak bisa [6m]jauh dari[4]mu\n\n[Chorus]\n// full band masuk\n| 4.. 5 | 1/3 . 6m . | 4 5 6m 1 | % |\n| 1 4 1! X |\n[5]Lirik reff [1]inline di sini\n\n[Outro]\n| 1.. 4 | <1> | stop |";
+var SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],FLAT=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+var MAJ=[0,2,4,5,7,9,11],FLATMAJ=[1,3,5,8,10],RE=/^([b#]?)([1-7])([^\/\s]*)(?:\/([b#]?)([1-7]))?$/;
+var KEYLBL=["C","C#/Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+var SONG=["title","artist","road","key","minor","tempo","sig","feel","capo","src"],PREF=["view","hide"],ALL=SONG.concat(PREF),LIB=[],delArm=0;
+var $=function(i){return document.getElementById(i)};
+KEYLBL.forEach(function(k,i){var o=document.createElement("option");o.value=i;o.textContent=k;$("key").appendChild(o)});
+for(var c=0;c<=9;c++){var o=document.createElement("option");o.value=c;o.textContent=c?"Capo "+c:"Tanpa capo";$("capo").appendChild(o)}
+function esc(s){
+  var map={"&":"\u0026amp;","<":"\u0026lt;",">":"\u0026gt;",'"':"\u0026quot;","'":"\u0026#39;"};
+  return String(s).replace(/[&<>"']/g,function(c){return map[c]});
+}
+function val(i){var e=$(i);return e.type==="checkbox"?e.checked:e.value}
+function put(i,v){var e=$(i);if(e.type==="checkbox")e.checked=!!v;else e.value=v}
+function pick(ids){var r={};ids.forEach(function(i){r[i]=val(i)});return r}
+function setSong(o){SONG.forEach(function(i){if(o[i]!==undefined)put(i,o[i])})}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function msg(t){$("msg").textContent=t}
+function flatKey(t,minor){return FLATMAJ.indexOf(minor?(t+3)%12:t)>-1}
+function noteName(s,flat){return(flat?FLAT:SHARP)[((s%12)+12)%12]}
+function degree(root,flat,acc,d){return noteName(root+MAJ[+d-1]+(acc==="#"?1:acc==="b"?-1:0),flat)}
+function isChordTok(t){
+  var s=t;
+  if(s[0]==="^")s=s.slice(1);
+  if(s[0]==="<"&&s.slice(-1)===">")s=s.slice(1,-1);
+  if(s.length>1&&s.slice(-1)==="!")s=s.slice(0,-1);
+  return s==="%"||/^x$/i.test(s)||/^stop$/i.test(s)||RE.test(s);
+}
+function chord(t,root,flat,mode){
+  var s=t,push=0,dia=0,stop=0,m,core;
+  if(s[0]==="^"){push=1;s=s.slice(1)}
+  if(s[0]==="<"&&s.slice(-1)===">"){dia=1;s=s.slice(1,-1)}
+  if(s.length>1&&s.slice(-1)==="!"){stop=1;s=s.slice(0,-1)}
+  if(s==="%")return'<span class="ch rpt">%</span>';
+  if(/^x$/i.test(s))return'<span class="ch raw">\u2715</span>';
+  if(/^stop$/i.test(s))return'<span class="ch raw">stop</span>';
+  m=s.match(RE);
+  if(!m)core='<span class="raw">'+esc(s)+'</span>';
+  else{
+    var num=m[1]+m[2]+m[3]+(m[5]?"/"+m[4]+m[5]:"");
+    var nm=degree(root,flat,m[1],m[2])+(m[3]?'<span class="q">'+esc(m[3])+'</span>':'')+(m[5]?'<span class="q">/'+degree(root,flat,m[4],m[5])+'</span>':'');
+    core=mode==="num"?esc(num):mode==="dual"?'<span class="dual"><span>'+nm+'</span><small>'+esc(num)+'</small></span>':nm;
+  }
+  return'<span class="ch'+(dia?' dia':'')+'">'+(push?'<i class="push">^</i>':'')+core+(stop?'<b class="bang">!</b>':'')+'</span>';
+}
+function segs(str){
+  var tk=str.match(/\(|\)|\.|[^\s().]+/g)||[],out=[],g=null,dot=false,hasGrp=false;
+  tk.forEach(function(t){
+    if(t==="("){g={items:[],n:1,grp:1};out.push(g);hasGrp=true}
+    else if(t===")")g=null;
+    else if(t==="."){if(out.length){out[out.length-1].n++;dot=true}}
+    else if(g)g.items.push(t);
+    else out.push({items:[t],n:1});
+  });
+  return{s:out,dot:dot,hasGrp:hasGrp};
+}
+function inline(ln,root,flat,mode){
+  var p=ln.split(/(\[[^\]]+\])/),it=[],h='<div class="lyric inl">';
+  if(p[0])it.push({c:"",t:p[0]});
+  for(var i=1;i<p.length;i+=2){
+    var rawTag=p[i].slice(1,-1);
+    if(isChordTok(rawTag))it.push({c:rawTag,t:p[i+1]||""});
+    else it.push({c:"",t:p[i]+(p[i+1]||"")});
+  }
+  it.forEach(function(x){h+='<span class="ic"><span class="cc">'+(x.c?chord(x.c,root,flat,mode):"\u00a0")+'</span><span>'+(esc(x.t)||"\u00a0")+'</span></span>'});
+  return h+'</div>';
+}
+function render(){
+  var minor=$("minor").checked,tonic=+$("key").value,capo=+$("capo").value,mode=$("view").value,hide=$("hide").checked;
+  if(mode==="capo"&&!capo)mode="name";
+  var root=mode==="capo"?(tonic-capo+12)%12:tonic,flat=flatKey(root,minor),beats=parseInt($("sig").value,10);
+  var keyName=noteName(tonic,flatKey(tonic,minor))+(minor?"m":"");
+  var h='<div class="sheet-head"><div><h2>'+esc($("title").value||"Tanpa judul")+'</h2><div class="artist">'+esc($("artist").value)+'</div></div><button class="ghost no-print" type="button" onclick="window.print()">Cetak / PDF</button></div><div class="meta"><span><small>Key</small>'+esc(keyName)+'</span>';
+  if($("tempo").value)h+='<span><small>Tempo</small>'+esc($("tempo").value)+' BPM</span>';
+  h+='<span><small>Birama</small>'+esc($("sig").value)+'</span>';
+  if($("feel").value)h+='<span><small>Feel</small>'+esc($("feel").value)+'</span>';
+  if(capo)h+='<span><small>Capo</small>'+capo+' (bentuk '+esc(noteName(tonic-capo,flatKey((tonic-capo+12)%12,minor))+(minor?"m":""))+')</span>';
+  h+='</div>';
+  if($("road").value.trim())h+='<div class="road"><small>Alur</small>'+esc($("road").value)+'</div>';
+  var open=false,any=false;
+  $("src").value.split("\n").forEach(function(raw){
+    var ln=raw.trim();if(!ln)return;any=true;
+    var sec=ln.match(/^\[(.+)\]$/);
+    if(sec&&!isChordTok(sec[1])){if(open)h+='</div>';h+='<div class="sec"><div class="name">'+esc(sec[1])+'</div>';open=true;return}
+    if(!open){h+='<div class="sec">';open=true}
+    if(ln.indexOf("//")===0){h+='<div class="note">'+esc(ln.slice(2).trim())+'</div>';return}
+    if(ln.indexOf("|")>-1){
+      var rep="",rm=ln.match(/\s+x(\d+)\s*$/i);
+      if(rm){rep="x"+rm[1];ln=ln.replace(/\s+x\d+\s*$/i,"")}
+      var bars=ln.replace(/^\s*\|/,"").replace(/\|\s*$/,"").split("|");
+      h+='<div class="gridwrap"><div class="grid" style="grid-template-columns:repeat('+Math.max(bars.length,4)+',1fr)">';
+      bars.forEach(function(b){
+        var r=segs(b),tot=r.s.reduce(function(a,s){return a+s.n},0),bad=r.dot&&!r.hasGrp&&tot!==beats;
+        h+='<div class="cell'+(bad?' warn':'')+'"'+(bad?' title="Total '+tot+' ketukan, birama '+esc($("sig").value)+'" data-b="'+tot+'/'+beats+'"':'')+'>'+r.s.map(function(s){
+          return'<div class="seg" style="flex-grow:'+s.n+'">'+(s.grp?'<div class="grp" data-n="'+s.items.length+'">'+s.items.map(function(t){return chord(t,root,flat,mode)}).join("")+'</div>':chord(s.items[0],root,flat,mode))+'</div>'}).join("")+'</div>';
+      });
+      h+='</div>'+(rep?'<span class="rep">'+rep+'</span>':'')+'</div>';
+      return;
+    }
+    if(hide)return;
+    var hasInlineChord=false;
+    var matches=ln.match(/\[([^\]]+)\]/g);
+    if(matches)hasInlineChord=matches.some(function(m){return isChordTok(m.slice(1,-1))});
+    h+=hasInlineChord?inline(ln,root,flat,mode):'<div class="lyric">'+esc(ln)+'</div>';
+  });
+  if(open)h+='</div>';
+  if(!any)h+='<p class="empty">Tulis bagan lagu di kolom editor, hasilnya muncul di sini.</p>';
+  $("sheet").innerHTML=h;
+  document.title=($("title").value||"Chord Chart")+" - "+keyName;
+  ls("nnsDraft",pick(SONG));ls("nnsPrefs",pick(PREF));
+}
+function refreshLib(sel){
+  var s=$("lib");s.innerHTML='<option value="">(lagu baru, belum disimpan)</option>';
+  LIB.slice().sort(function(a,b){return(a.title||"").localeCompare(b.title||"")}).forEach(function(x){var o=document.createElement("option");o.value=x.id;o.textContent=(x.title||"Tanpa judul")+(x.artist?" - "+x.artist:"");s.appendChild(o)});
+  s.value=sel||"";
+}
+function newId(){return"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function saveSong(asNew){
+  var s=pick(SONG),cur=$("lib").value,i=LIB.findIndex(function(x){return x.id===cur});
+  if(asNew||i<0){s.id=newId();LIB.push(s);cur=s.id}else{s.id=cur;LIB[i]=s}
+  ls("nnsLib",LIB);refreshLib(cur);msg("Tersimpan: "+(s.title||"Tanpa judul"));
+}
+function exportData(name,obj){
+  var j=JSON.stringify(obj,null,1);$("xfer").value=j;$("xd").open=true;
+  try{
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([j],{type:"application/json"}));
+    a.download=name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+    msg("File "+name+" diunduh.");
+  }catch(e){
+    msg("Unduhan otomatis gagal. Salin teks JSON di kolom Pindah data.");
+  }
+}
+function doImport(txt){
+  var o,L,rep=$("impmode").value==="replace";
+  try{o=JSON.parse(txt)}catch(e){msg("Teks bukan JSON yang valid.");return}
+  L=(o&&o.songs)||(Array.isArray(o)?o:[o]);
+  L=L.filter(function(x){return x&&typeof x.src==="string"}).map(function(x){var r={};SONG.forEach(function(i){r[i]=i==="minor"?!!x[i]:(x[i]==null?"":String(x[i]))});r.id=typeof x.id==="string"&&x.id?x.id:newId();return r});
+  if(!L.length){msg("Tidak ada lagu yang bisa diimpor.");return}
+  if(rep)LIB=L;else L.forEach(function(x){var i=LIB.findIndex(function(y){return y.id===x.id});if(i<0)LIB.push(x);else LIB[i]=x});
+  ls("nnsLib",LIB);refreshLib($("lib").value);msg("Diimpor: "+L.length+" lagu ("+(rep?"timpa semua":"digabung")+")");
+}
+function load(){
+  $("src").value=SAMPLE;$("title").value="Contoh Lagu";$("artist").value="Nama Artis";$("tempo").value=96;$("feel").value="Pop ballad";
+  var d=ls("nnsDraft"),p=ls("nnsPrefs"),l=ls("nnsLib");
+  if(d)setSong(d);
+  if(p)PREF.forEach(function(i){if(p[i]!==undefined)put(i,p[i])});
+  if(Array.isArray(l))LIB=l;
+  refreshLib("");
+}
+ALL.forEach(function(i){
+  $(i).addEventListener("input",function(){render();if($("lib").value)msg("Belum disimpan (ada perubahan)")});
+  $(i).addEventListener("change",render);
+});
+$("up").onclick=function(){$("key").value=(+$("key").value+1)%12;render()};
+$("down").onclick=function(){$("key").value=(+$("key").value+11)%12;render()};
+$("print").onclick=function(){try{window.print()}catch(e){}};
+$("reset").onclick=function(){$("lib").value="";$("title").value="Contoh Lagu";$("artist").value="Nama Artis";$("road").value="";$("tempo").value=96;$("feel").value="Pop ballad";$("src").value=SAMPLE;render();msg("Editor direset ke template contoh.")};
+$("lib").onchange=function(){var x=LIB.find(function(y){return y.id===$("lib").value});if(x){setSong(x);render();msg("Dimuat: "+(x.title||"Tanpa judul"))}};
+$("save").onclick=function(){saveSong(false)};
+$("saveNew").onclick=function(){saveSong(true)};
+$("del").onclick=function(){
+  var b=$("del"),cur=$("lib").value;
+  if(!cur){msg("Pilih lagu tersimpan dulu.");return}
+  if(!delArm){delArm=1;b.textContent="Klik lagi untuk hapus";setTimeout(function(){delArm=0;b.textContent="Hapus lagu"},3000);return}
+  delArm=0;b.textContent="Hapus lagu";
+  LIB=LIB.filter(function(x){return x.id!==cur});ls("nnsLib",LIB);refreshLib("");msg("Lagu dihapus dari pustaka.");
+};
+$("expAll").onclick=function(){exportData("pustaka-chord.json",{app:"nns-chart",v:1,songs:LIB})};
+$("expOne").onclick=function(){var s=pick(SONG);exportData((s.title||"lagu").replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"").slice(0,40)+".json",{app:"nns-chart",v:1,songs:[s]})};
+$("impf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){$("xfer").value=r.result;doImport(r.result)};r.readAsText(f);this.value=""};
+$("impt").onclick=function(){doImport($("xfer").value)};
+function tab(t){$("tEdit").setAttribute("aria-selected",t==="edit");$("tView").setAttribute("aria-selected",t==="view");document.querySelector(".app").dataset.tab=t;window.scrollTo(0,0)}
+$("tEdit").onclick=function(){tab("edit")};
+$("tView").onclick=function(){tab("view")};
+load();render();
+</script>
+</body>
+</html>
