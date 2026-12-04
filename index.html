@@ -44,6 +44,7 @@ details{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0
 summary{font-weight:600;cursor:pointer}
 .sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:26px 28px;min-width:0;position:relative}
 .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet-btns{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .sheet h2{font-size:1.9rem;font-weight:800;margin:0;line-height:1.1}
 .artist{color:var(--mute);margin:2px 0 10px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);font-weight:600}
@@ -75,6 +76,9 @@ summary{font-weight:600;cursor:pointer}
 .ic{display:inline-flex;flex-direction:column;vertical-align:bottom;white-space:pre}
 .cc{font-weight:800;min-height:1.3em;padding-right:.5em}
 .empty{color:var(--mute)}
+body.stage-fs .panel,body.stage-fs .tabs{display:none!important}
+body.stage-fs .app{display:block;max-width:none;padding:8px}
+body.stage-fs .sheet{min-height:calc(100vh - 16px)}
 @media(max-width:600px){.app{padding:10px}.sheet{padding:16px 12px}.sheet h2{font-size:1.5rem}.cell{font-size:1.1rem;min-height:2.6rem}.seg{padding:3px 2px}textarea{min-height:240px}}
 @media(pointer:coarse){button,input,select,summary{min-height:44px}summary{display:flex;align-items:center}input[type=checkbox]{min-height:0;width:22px;height:22px}textarea{font-size:16px}}
 @media print{
@@ -207,7 +211,8 @@ function render(){
   if(mode==="capo"&&!capo)mode="name";
   var root=mode==="capo"?(tonic-capo+12)%12:tonic,flat=flatKey(root,minor),beats=parseInt($("sig").value,10);
   var keyName=noteName(tonic,flatKey(tonic,minor))+(minor?"m":"");
-  var h='<div class="sheet-head"><div><h2>'+esc($("title").value||"Tanpa judul")+'</h2><div class="artist">'+esc($("artist").value)+'</div></div><button class="ghost no-print" type="button" onclick="printChart()">Cetak / PDF</button></div><div class="meta"><span><small>Key</small>'+esc(keyName)+'</span>';
+  var fsTxt=(document.fullscreenElement||document.body.classList.contains("stage-fs"))?"Keluar Fullscreen":"Layar Penuh";
+  var h='<div class="sheet-head"><div><h2>'+esc($("title").value||"Tanpa judul")+'</h2><div class="artist">'+esc($("artist").value)+'</div></div><div class="sheet-btns no-print"><button class="ghost" id="fsBtn" type="button" onclick="toggleFS()">'+fsTxt+'</button><button class="ghost" type="button" onclick="printChart()">Cetak / PDF</button></div></div><div class="meta"><span><small>Key</small>'+esc(keyName)+'</span>';
   if($("tempo").value)h+='<span><small>Tempo</small>'+esc($("tempo").value)+' BPM</span>';
   h+='<span><small>Birama</small>'+esc($("sig").value)+'</span>';
   if($("feel").value)h+='<span><small>Feel</small>'+esc($("feel").value)+'</span>';
@@ -256,6 +261,24 @@ function printChart(){
   try{window.print()}catch(e){}
   setTimeout(function(){document.title=orig},500);
 }
+function toggleFS(){
+  var isFS=!!document.fullscreenElement||document.body.classList.contains("stage-fs");
+  if(!isFS){
+    document.body.classList.add("stage-fs");
+    var el=document.documentElement;
+    if(el.requestFullscreen){el.requestFullscreen().catch(function(){});}
+    else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}
+  }else{
+    document.body.classList.remove("stage-fs");
+    if(document.fullscreenElement&&document.exitFullscreen){document.exitFullscreen().catch(function(){});}
+    else if(document.webkitFullscreenElement&&document.webkitExitFullscreen){document.webkitExitFullscreen();}
+  }
+  var b=$("fsBtn");if(b)b.textContent=(!isFS)?"Keluar Fullscreen":"Layar Penuh";
+}
+document.addEventListener("fullscreenchange",function(){
+  if(!document.fullscreenElement)document.body.classList.remove("stage-fs");
+  var b=$("fsBtn");if(b)b.textContent=document.fullscreenElement?"Keluar Fullscreen":"Layar Penuh";
+});
 function refreshLib(sel){
   var s=$("lib");s.innerHTML='<option value="">(lagu baru, belum disimpan)</option>';
   LIB.slice().sort(function(a,b){return(a.title||"").localeCompare(b.title||"")}).forEach(function(x){var o=document.createElement("option");o.value=x.id;o.textContent=(x.title||"Tanpa judul")+(x.artist?" - "+x.artist:"");s.appendChild(o)});
