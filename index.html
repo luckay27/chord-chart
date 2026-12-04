@@ -17,15 +17,18 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:10
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
 .app{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px;max-width:1200px;margin:0 auto;padding:16px}
-.tabs{display:none;grid-template-columns:1fr 1fr;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);padding:6px 0}
+.tabs{display:none;grid-template-columns:1fr 1fr auto;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);padding:6px 0}
 .tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .tabs button[aria-selected="true"]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.tabs button.fs-mob{padding:8px 12px;font-size:1.05rem;line-height:1}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .cell{position:relative}
 .cell.warn::after{content:attr(data-b);position:absolute;right:3px;bottom:1px;font-size:.55rem;font-weight:600;color:var(--acc)}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.tabs{display:grid}.app[data-tab="edit"] .sheet,.app[data-tab="view"] .panel{display:none}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.tabs{display:grid}.app[data-tab="edit"] .sheet,.app[data-tab="view"] .panel{display:none}.fs-desk{display:none!important}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;align-self:start}
-h1{font-size:1.15rem;margin:0 0 10px;font-weight:800}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.panel-head h1{font-size:1.15rem;margin:0;font-weight:800}
+.fs-desk{padding:5px 10px;font-size:.8rem}
 label{display:block;font-size:.8rem;color:var(--mute);margin:8px 0 3px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
 textarea{min-height:280px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.5;resize:vertical}
@@ -44,7 +47,6 @@ details{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0
 summary{font-weight:600;cursor:pointer}
 .sheet{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:26px 28px;min-width:0;position:relative}
 .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.sheet-btns{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .sheet h2{font-size:1.9rem;font-weight:800;margin:0;line-height:1.1}
 .artist{color:var(--mute);margin:2px 0 10px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);font-weight:600}
@@ -76,9 +78,6 @@ summary{font-weight:600;cursor:pointer}
 .ic{display:inline-flex;flex-direction:column;vertical-align:bottom;white-space:pre}
 .cc{font-weight:800;min-height:1.3em;padding-right:.5em}
 .empty{color:var(--mute)}
-body.stage-fs .panel,body.stage-fs .tabs{display:none!important}
-body.stage-fs .app{display:block;max-width:none;padding:8px}
-body.stage-fs .sheet{min-height:calc(100vh - 16px)}
 @media(max-width:600px){.app{padding:10px}.sheet{padding:16px 12px}.sheet h2{font-size:1.5rem}.cell{font-size:1.1rem;min-height:2.6rem}.seg{padding:3px 2px}textarea{min-height:240px}}
 @media(pointer:coarse){button,input,select,summary{min-height:44px}summary{display:flex;align-items:center}input[type=checkbox]{min-height:0;width:22px;height:22px}textarea{font-size:16px}}
 @media print{
@@ -98,9 +97,9 @@ body{background:#fff}
 </head>
 <body>
 <div class="app" data-tab="edit">
-<div class="tabs" role="tablist"><button id="tEdit" type="button" role="tab" aria-selected="true">Editor</button><button id="tView" type="button" role="tab" aria-selected="false">Pratinjau</button></div>
+<div class="tabs" role="tablist"><button id="tEdit" type="button" role="tab" aria-selected="true">Editor</button><button id="tView" type="button" role="tab" aria-selected="false">Pratinjau</button><button id="fsMob" class="fs-mob" type="button" aria-label="Layar Penuh" title="Layar Penuh">⛶</button></div>
 <div class="panel">
-<h1>NNS Editor</h1>
+<div class="panel-head"><h1>NNS Editor</h1><button id="fsDesk" class="ghost fs-desk" type="button">⛶ Layar Penuh</button></div>
 <details open><summary>Pustaka lagu</summary>
 <label for="lib">Lagu tersimpan</label><select id="lib"></select>
 <div class="acts"><button id="save" type="button">Simpan lagu ini</button><button class="ghost" id="saveNew" type="button">Simpan sebagai lagu baru</button><button class="ghost" id="del" type="button">Hapus lagu</button></div>
@@ -211,8 +210,7 @@ function render(){
   if(mode==="capo"&&!capo)mode="name";
   var root=mode==="capo"?(tonic-capo+12)%12:tonic,flat=flatKey(root,minor),beats=parseInt($("sig").value,10);
   var keyName=noteName(tonic,flatKey(tonic,minor))+(minor?"m":"");
-  var fsTxt=(document.fullscreenElement||document.body.classList.contains("stage-fs"))?"Keluar Fullscreen":"Layar Penuh";
-  var h='<div class="sheet-head"><div><h2>'+esc($("title").value||"Tanpa judul")+'</h2><div class="artist">'+esc($("artist").value)+'</div></div><div class="sheet-btns no-print"><button class="ghost" id="fsBtn" type="button" onclick="toggleFS()">'+fsTxt+'</button><button class="ghost" type="button" onclick="printChart()">Cetak / PDF</button></div></div><div class="meta"><span><small>Key</small>'+esc(keyName)+'</span>';
+  var h='<div class="sheet-head"><div><h2>'+esc($("title").value||"Tanpa judul")+'</h2><div class="artist">'+esc($("artist").value)+'</div></div><button class="ghost no-print" type="button" onclick="printChart()">Cetak / PDF</button></div><div class="meta"><span><small>Key</small>'+esc(keyName)+'</span>';
   if($("tempo").value)h+='<span><small>Tempo</small>'+esc($("tempo").value)+' BPM</span>';
   h+='<span><small>Birama</small>'+esc($("sig").value)+'</span>';
   if($("feel").value)h+='<span><small>Feel</small>'+esc($("feel").value)+'</span>';
@@ -248,7 +246,6 @@ function render(){
   if(open)h+='</div>';
   if(!any)h+='<p class="empty">Tulis bagan lagu di kolom editor, hasilnya muncul di sini.</p>';
   $("sheet").innerHTML=h;
-  // document.title=($("title").value||"Chord Chart")+" - "+keyName;
   ls("nnsDraft",pick(SONG));ls("nnsPrefs",pick(PREF));
 }
 function printChart(){
@@ -261,24 +258,27 @@ function printChart(){
   try{window.print()}catch(e){}
   setTimeout(function(){document.title=orig},500);
 }
-function toggleFS(){
-  var isFS=!!document.fullscreenElement||document.body.classList.contains("stage-fs");
-  if(!isFS){
-    document.body.classList.add("stage-fs");
-    var el=document.documentElement;
-    if(el.requestFullscreen){el.requestFullscreen().catch(function(){});}
-    else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}
-  }else{
-    document.body.classList.remove("stage-fs");
-    if(document.fullscreenElement&&document.exitFullscreen){document.exitFullscreen().catch(function(){});}
-    else if(document.webkitFullscreenElement&&document.webkitExitFullscreen){document.webkitExitFullscreen();}
-  }
-  var b=$("fsBtn");if(b)b.textContent=(!isFS)?"Keluar Fullscreen":"Layar Penuh";
+function syncFS(){
+  var isFS=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  $("fsDesk").textContent=isFS?"✕ Keluar Fullscreen":"⛶ Layar Penuh";
+  $("fsMob").textContent=isFS?"✕":"⛶";
+  $("fsMob").setAttribute("aria-label",isFS?"Keluar Fullscreen":"Layar Penuh");
 }
-document.addEventListener("fullscreenchange",function(){
-  if(!document.fullscreenElement)document.body.classList.remove("stage-fs");
-  var b=$("fsBtn");if(b)b.textContent=document.fullscreenElement?"Keluar Fullscreen":"Layar Penuh";
-});
+function toggleFS(){
+  var isFS=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  if(!isFS){
+    var el=document.documentElement;
+    if(el.requestFullscreen)el.requestFullscreen().catch(function(){});
+    else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+  }else{
+    if(document.exitFullscreen)document.exitFullscreen().catch(function(){});
+    else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+  }
+}
+$("fsDesk").onclick=toggleFS;
+$("fsMob").onclick=toggleFS;
+document.addEventListener("fullscreenchange",syncFS);
+document.addEventListener("webkitfullscreenchange",syncFS);
 function refreshLib(sel){
   var s=$("lib");s.innerHTML='<option value="">(lagu baru, belum disimpan)</option>';
   LIB.slice().sort(function(a,b){return(a.title||"").localeCompare(b.title||"")}).forEach(function(x){var o=document.createElement("option");o.value=x.id;o.textContent=(x.title||"Tanpa judul")+(x.artist?" - "+x.artist:"");s.appendChild(o)});
