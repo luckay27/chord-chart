@@ -5,7 +5,9 @@
 <link rel="apple-touch-icon" href="logo_red.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chord Chart NNS</title>
+<title>NNS Editor</title>
+<meta name="application-name" content="NNS Editor">
+<meta name="apple-mobile-web-app-title" content="NNS Editor">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#e9edf2;--panel:#fff;--sheet:#fff;--ink:#16202e;--mute:#5d6b7e;--line:#cfd7e2;--chord:#16202e;--acc:#c0282d;--accsoft:#fbe9ea;--btn:#16202e;--btnink:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -94,7 +96,7 @@ body{background:#fff}
 <div class="app" data-tab="edit">
 <div class="tabs" role="tablist"><button id="tEdit" type="button" role="tab" aria-selected="true">Editor</button><button id="tView" type="button" role="tab" aria-selected="false">Pratinjau</button></div>
 <div class="panel">
-<h1>Chord chart NNS</h1>
+<h1>NNS Editor</h1>
 <details open><summary>Pustaka lagu</summary>
 <label for="lib">Lagu tersimpan</label><select id="lib"></select>
 <div class="acts"><button id="save" type="button">Simpan lagu ini</button><button class="ghost" id="saveNew" type="button">Simpan sebagai lagu baru</button><button class="ghost" id="del" type="button">Hapus lagu</button></div>
@@ -205,7 +207,7 @@ function render(){
   if(mode==="capo"&&!capo)mode="name";
   var root=mode==="capo"?(tonic-capo+12)%12:tonic,flat=flatKey(root,minor),beats=parseInt($("sig").value,10);
   var keyName=noteName(tonic,flatKey(tonic,minor))+(minor?"m":"");
-  var h='<div class="sheet-head"><div><h2>'+esc($("title").value||"Tanpa judul")+'</h2><div class="artist">'+esc($("artist").value)+'</div></div><button class="ghost no-print" type="button" onclick="window.print()">Cetak / PDF</button></div><div class="meta"><span><small>Key</small>'+esc(keyName)+'</span>';
+  var h='<div class="sheet-head"><div><h2>'+esc($("title").value||"Tanpa judul")+'</h2><div class="artist">'+esc($("artist").value)+'</div></div><button class="ghost no-print" type="button" onclick="printChart()">Cetak / PDF</button></div><div class="meta"><span><small>Key</small>'+esc(keyName)+'</span>';
   if($("tempo").value)h+='<span><small>Tempo</small>'+esc($("tempo").value)+' BPM</span>';
   h+='<span><small>Birama</small>'+esc($("sig").value)+'</span>';
   if($("feel").value)h+='<span><small>Feel</small>'+esc($("feel").value)+'</span>';
@@ -241,8 +243,18 @@ function render(){
   if(open)h+='</div>';
   if(!any)h+='<p class="empty">Tulis bagan lagu di kolom editor, hasilnya muncul di sini.</p>';
   $("sheet").innerHTML=h;
-  document.title=($("title").value||"Chord Chart")+" - "+keyName;
+  // document.title=($("title").value||"Chord Chart")+" - "+keyName;
   ls("nnsDraft",pick(SONG));ls("nnsPrefs",pick(PREF));
+}
+function printChart(){
+  var orig=document.title;
+  var t=$("title").value.trim()||"Chord Chart";
+  var a=$("artist").value.trim();
+  var minor=$("minor").checked,tonic=+$("key").value;
+  var k=noteName(tonic,flatKey(tonic,minor))+(minor?"m":"");
+  document.title=[t,a,k].filter(Boolean).join(" - ");
+  try{window.print()}catch(e){}
+  setTimeout(function(){document.title=orig},500);
 }
 function refreshLib(sel){
   var s=$("lib");s.innerHTML='<option value="">(lagu baru, belum disimpan)</option>';
@@ -293,7 +305,7 @@ ALL.forEach(function(i){
 });
 $("up").onclick=function(){$("key").value=(+$("key").value+1)%12;render()};
 $("down").onclick=function(){$("key").value=(+$("key").value+11)%12;render()};
-$("print").onclick=function(){try{window.print()}catch(e){}};
+$("print").onclick=printChart;
 $("reset").onclick=function(){$("lib").value="";$("title").value="Contoh Lagu";$("artist").value="Nama Artis";$("road").value="";$("tempo").value=96;$("feel").value="Pop ballad";$("src").value=SAMPLE;render();msg("Editor direset ke template contoh.")};
 $("lib").onchange=function(){var x=LIB.find(function(y){return y.id===$("lib").value});if(x){setSong(x);render();msg("Dimuat: "+(x.title||"Tanpa judul"))}};
 $("save").onclick=function(){saveSong(false)};
